@@ -9,7 +9,9 @@ import {
   timestamp,
   jsonb,
   index,
+  check,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const leads = pgTable("leads", {
   id: serial("id").primaryKey(),
@@ -25,6 +27,8 @@ export const leads = pgTable("leads", {
   rating: decimal("rating", { precision: 3, scale: 1 }),
   cantReviews: integer("cant_reviews"),
   categoria: varchar("categoria", { length: 200 }),
+  rubro: varchar("rubro", { length: 80 }).notNull().default("sin-clasificar"),
+  servicios: text("servicios"),
   horarios: text("horarios"),
   mapsUrl: text("maps_url"),
   lat: decimal("lat", { precision: 10, scale: 7 }),
@@ -51,10 +55,22 @@ export const leads = pgTable("leads", {
   // Ruta (TSP)
   routeOrder: integer("route_order"),
 
+  // Pipeline comercial, independiente del rubro y de las visitas de campo.
+  pipelineStage: varchar("pipeline_stage", { length: 24 }).notNull().default("nuevo"),
+  nextAction: text("next_action"),
+  nextActionAt: timestamp("next_action_at", { withTimezone: true }),
+  pipelineUpdatedAt: timestamp("pipeline_updated_at", { withTimezone: true }),
+  pipelineNotes: text("pipeline_notes"),
+
   // Metadata
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+}, (table) => ({
+  rubroIdx: index("leads_rubro_idx").on(table.rubro),
+  pipelineIdx: index("leads_pipeline_stage_next_at_idx").on(table.pipelineStage, table.nextActionAt),
+  pipelineStageFormat: check("leads_pipeline_stage_ck", sql`${table.pipelineStage} IN ('nuevo','calificado','contactado','reunion','propuesta','ganado','perdido')`),
+  rubroFormat: check("leads_rubro_format_ck", sql`${table.rubro} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND ${table.rubro} <> 'todos'`),
+}));
 
 // ─── Lead Visits (CRM de Campo) ─────────────────────────────────────────────────
 

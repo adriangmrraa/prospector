@@ -41,7 +41,7 @@ async function signToken(payload: Record<string, unknown>): Promise<string> {
     ["sign"]
   );
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
-  const signature = encodeBase64Url(Buffer.from(sig).toString("base64"));
+  const signature = Buffer.from(sig).toString("base64url");
 
   return `${data}.${signature}`;
 }
@@ -62,10 +62,18 @@ async function verifyToken(token: string): Promise<Record<string, unknown> | nul
       false,
       ["verify"]
     );
+    const signature = Buffer.from(sig, "base64url");
+    const legacy = signature.toString("utf8");
+    // Older deployments wrapped the base64 HMAC in base64url. Still verify that
+    // HMAC and the expiry; existing signed sessions need not log in again.
+    const raw = signature.length === 32
+      ? signature
+      : /^[A-Za-z0-9+/]{43}=$/.test(legacy) ? Buffer.from(legacy, "base64") : null;
+    if (!raw || raw.length !== 32) return null;
     const valid = await crypto.subtle.verify(
       "HMAC",
       key,
-      Buffer.from(sig, "base64url"),
+      raw,
       new TextEncoder().encode(data)
     );
     if (!valid) return null;
@@ -143,10 +151,13 @@ export async function getSession(): Promise<{
   if (!token) return null;
 
   const payload = await verifyToken(token);
-  if (!payload || !payload.sub || !payload.username) return null;
+  if (!payload || typeof payload.sub !== "number" || !Number.isSafeInteger(payload.sub)
+      || payload.sub <= 0 || typeof payload.username !== "string" || !payload.username
+      || typeof payload.exp !== "number" || !Number.isFinite(payload.exp)
+      || payload.exp <= Math.floor(Date.now() / 1000)) return null;
 
   return {
-    id: payload.sub as number,
-    username: payload.username as string,
+    id: payload.sub,
+    username: payload.username,
   };
 }

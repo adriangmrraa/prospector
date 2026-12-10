@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Prospector — Gestión de Prospectos",
-  description: "Pipeline de prospección de clínicas dentales en Córdoba",
+  description: "Prospección y seguimiento comercial por rubro",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

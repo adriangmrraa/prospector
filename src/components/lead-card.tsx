@@ -22,8 +22,6 @@ export function LeadCard({ lead }: LeadCardProps) {
     getLatestVisit(lead.id).then(setLatestVisit);
   }, [lead.id]);
 
-  const phone = lead.scrapedWhatsapp ?? lead.telefono;
-
   return (
     <div
       onClick={() => router.push(`/leads/${lead.id}`)}
@@ -100,8 +98,10 @@ export function LeadCard({ lead }: LeadCardProps) {
         </div>
 
         <WhatsAppButton
-          phone={phone}
-          message={lead.mensajeWhatsapp}
+          whatsapp={lead.scrapedWhatsapp}
+          mensaje={lead.mensajeWhatsapp}
+          nombre={lead.nombre}
+          rubro={lead.rubro}
           className="shrink-0"
         />
       </div>
