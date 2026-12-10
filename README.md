@@ -26,3 +26,9 @@ Las migraciones `drizzle/0002_lead_rubros_pipeline.sql` y `drizzle/0003_lead_ser
 Después del despliegue, con una sesión válida, probá en `/mapa` **Todos**, **Clínicas** y **Talleres**; confirmá conteos, pines y ruta. Abrí una ficha, guardá un rubro nuevo sobre un lead de prueba y revisá que aparezca en filtros. En `/pipeline`, probá un seguimiento con fecha y el cierre manual de una oportunidad demo. No uses credenciales reales en los tests ni en Git.
 
 Para crear o rotar el usuario administrador, inyectá en el entorno `PROSPECTOR_ADMIN_PASSWORD` (al menos 16 caracteres), opcionalmente `PROSPECTOR_ADMIN_USERNAME`, y ejecutá `node --import tsx src/scripts/seed-admin.ts`. Rotá cualquier credencial anterior que se haya publicado.
+
+### Redes en la ficha del mapa
+
+El modal muestra un botón por perfil público de Instagram, Facebook y TikTok, o el aviso correspondiente cuando no hay enlace utilizable. Sitio web solo muestra un sitio separado de redes; un perfil válido guardado históricamente como web aparece en su red, sin borrar el dato original. La detección usa el dominio y la ruta registrados, no sigue redirecciones ni abre redes en segundo plano. Los enlaces acortados o de publicaciones no se presentan como perfiles; verificá manualmente cualquier URL externa que redirija a una red social.
+
+Para activar el guardado de perfiles de TikTok, aplicá primero `drizzle/0004_lead_tiktok.sql` en la base objetivo (agrega una columna nullable, sin rellenar datos). La migración es repetible y no rompe versiones previas. Si aún no está aplicada, las fichas y el alta sin TikTok siguen funcionando; el alta con TikTok explica que la columna debe habilitarse. Luego verificá `/mapa` con fichas con y sin perfiles, un sitio propio y un perfil heredado en el campo web. No es necesario iniciar sesión en las redes para probar que los enlaces estén correctamente formados.

@@ -2,7 +2,7 @@
 
 import { db } from "@/db";
 import { leads } from "@/db/schema";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/app/actions/auth";
@@ -12,14 +12,18 @@ async function requireLeadSession() {
   if (!await getSession()) redirect("/login");
 }
 
+// Reading the optional property via the row allows the site to work while migration 0004 is pending.
+const optionalTiktok = sql<string | null>`to_jsonb(${leads})->>'tiktok'`;
+const leadFields = { ...getTableColumns(leads), tiktok: optionalTiktok };
+
 export async function getLeads(rubro?: string) {
   await requireLeadSession();
-  return await db.select().from(leads).where(rubro ? eq(leads.rubro, rubro) : undefined).orderBy(desc(leads.rating), leads.id);
+  return await db.select(leadFields).from(leads).where(rubro ? eq(leads.rubro, rubro) : undefined).orderBy(desc(leads.rating), leads.id);
 }
 
 export async function getLeadById(id: number) {
   await requireLeadSession();
-  const result = await db.select().from(leads).where(eq(leads.id, id));
+  const result = await db.select(leadFields).from(leads).where(eq(leads.id, id));
   return result[0] || null;
 }
 
@@ -33,6 +37,8 @@ export async function getLeadsWithCoords(rubro?: string) {
     direccion: leads.direccion, barrio: leads.barrio, ciudad: leads.ciudad,
     telefono: leads.telefono, scrapedWhatsapp: leads.scrapedWhatsapp, mensajeWhatsapp: leads.mensajeWhatsapp,
     scrapedEmail: leads.scrapedEmail, website: leads.website, horarios: leads.horarios, mapsUrl: leads.mapsUrl,
+    instagram: leads.instagram, scrapedInstagram: leads.scrapedInstagram,
+    facebook: leads.facebook, scrapedFacebook: leads.scrapedFacebook, tiktok: optionalTiktok,
     lat: leads.lat, lng: leads.lng, rating: leads.rating, cantReviews: leads.cantReviews, routeOrder: leads.routeOrder,
   }).from(leads)
     .where(and(hasCoordinates, rubro ? eq(leads.rubro, rubro) : undefined))
