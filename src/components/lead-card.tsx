@@ -102,6 +102,7 @@ export function LeadCard({ lead }: LeadCardProps) {
           mensaje={lead.mensajeWhatsapp}
           nombre={lead.nombre}
           rubro={lead.rubro}
+          ciudad={lead.ciudad}
           className="shrink-0"
         />
       </div>

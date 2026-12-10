@@ -4,14 +4,15 @@ import { MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { draftWhatsAppLink } from "@/lib/lead-contact";
 
-export function WhatsAppButton({ whatsapp, mensaje, nombre, rubro, className }: {
+export function WhatsAppButton({ whatsapp, mensaje, nombre, rubro, ciudad, className }: {
   whatsapp?: string | null;
   mensaje?: string | null;
   nombre: string;
   rubro: string;
+  ciudad?: string | null;
   className?: string;
 }) {
-  const href = draftWhatsAppLink({ whatsapp, mensaje, nombre, rubro });
+  const href = draftWhatsAppLink({ whatsapp, mensaje, nombre, rubro, ciudad });
   if (!href) return null;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}

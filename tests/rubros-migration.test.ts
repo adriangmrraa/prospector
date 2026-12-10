@@ -89,7 +89,8 @@ test("el botón de WhatsApp usa el canal publicado y conserva el prefijo", async
   const url = new URL(draftWhatsAppLink({ nombre: "Taller & Prueba", rubro: "talleres",
     whatsapp: "https://wa.me/543512345678", mensaje: "Hola, equipo. ¿Coordinamos?" })!);
   assert.equal(url.pathname, "/543512345678");
-  assert.equal(url.searchParams.get("text"), "Hola, equipo. ¿Coordinamos?");
+  assert.match(url.searchParams.get("text")!, /CAR CHECK/);
+  assert.doesNotMatch(url.searchParams.get("text")!, /¿Coordinamos\?/);
   assert.equal(draftWhatsAppLink({ nombre: "Taller", rubro: "talleres", whatsapp: null }), null);
   assert.equal(draftWhatsAppLink({ nombre: "Taller", rubro: "talleres", whatsapp: "https://wa.me.evil.invalid/543512345678" }), null);
   assert.match(draftWhatsAppLink({ nombre: "Taller", rubro: "talleres", whatsapp: "https://api.whatsapp.com/send?phone=5493512345678" })!, /diagn%C3%B3stico/);
