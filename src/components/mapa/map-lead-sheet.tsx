@@ -111,22 +111,35 @@ export function MapLeadSheet({ lead, onDismiss }: { lead: MapLead; onDismiss: ()
             </details>
           )}
 
-          {(phone || email || website || maps) && (
+          {(phone || email || maps) && (
             <div className="flex flex-wrap gap-2">
               {phone && <a className={actionStyle} href={`tel:${phone}`}><Phone aria-hidden="true" className="size-4 shrink-0" />{lead.telefono}</a>}
               {email && <a className={actionStyle} href={`mailto:${email}`}><Mail aria-hidden="true" className="size-4 shrink-0" />Correo</a>}
-              {website && <a className={actionStyle} href={website} target="_blank" rel="noopener noreferrer"><Globe aria-hidden="true" className="size-4 shrink-0" />Sitio web</a>}
               {maps && <a className={actionStyle} href={maps} target="_blank" rel="noopener noreferrer"><Navigation aria-hidden="true" className="size-4 shrink-0" />Cómo llegar</a>}
             </div>
           )}
         </div>
 
-        <footer className="flex shrink-0 flex-wrap gap-2 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
-          <WhatsAppButton whatsapp={lead.scrapedWhatsapp} mensaje={lead.mensajeWhatsapp}
-            nombre={lead.nombre} rubro={lead.rubro} className="flex-1 shrink-0 justify-center whitespace-nowrap" />
-          <Link className={`${actionStyle} flex-1 whitespace-nowrap`} href={`/leads/${lead.id}`}>
-            Ver ficha <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
-          </Link>
+        <footer className="flex shrink-0 flex-col gap-2 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+          {website ? (
+            <a className={actionStyle} href={website} target="_blank" rel="noopener noreferrer">
+              <Globe aria-hidden="true" className="size-4 shrink-0" />
+              Sitio web
+              <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+            </a>
+          ) : (
+            <p className="flex min-h-6 items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+              <Globe aria-hidden="true" className="size-4 shrink-0" />
+              No se encontró web
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <WhatsAppButton whatsapp={lead.scrapedWhatsapp} mensaje={lead.mensajeWhatsapp}
+              nombre={lead.nombre} rubro={lead.rubro} className="flex-1 shrink-0 justify-center whitespace-nowrap" />
+            <Link className={`${actionStyle} flex-1 whitespace-nowrap`} href={`/leads/${lead.id}`}>
+              Ver ficha <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+            </Link>
+          </div>
         </footer>
       </div>
     </dialog>
