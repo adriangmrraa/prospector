@@ -2,21 +2,27 @@
 
 import { useEffect, useState, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
-import type { Lead } from "@/db/schema";
+import type { getLeadsWithCoords } from "@/app/actions/leads";
+import Link from "next/link";
+import { publicWebUrl } from "@/lib/lead-contact";
+import { WhatsAppButton } from "@/components/whatsapp-button";
 import { calculateTspRoute, calculateTotalDistance } from "@/lib/route-planner";
 import { MapPin, Navigation, Route, Crosshair } from "lucide-react";
+import { formatLeadRubro } from "@/lib/lead-rubros";
+import { PIPELINE_STAGES } from "@/lib/lead-pipeline";
 
 // Leaflet must be imported dynamically (no SSR)
 const MapContainer = dynamic(() => import("react-leaflet").then((m) => m.MapContainer), { ssr: false });
 const TileLayer = dynamic(() => import("react-leaflet").then((m) => m.TileLayer), { ssr: false });
 const Marker = dynamic(() => import("react-leaflet").then((m) => m.Marker), { ssr: false });
 const Popup = dynamic(() => import("react-leaflet").then((m) => m.Popup), { ssr: false });
+const FitLeadBounds = dynamic(() => import("./fit-lead-bounds"), { ssr: false });
 const Polyline = dynamic(() => import("react-leaflet").then((m) => m.Polyline), { ssr: false });
 
 
 
 interface MapViewProps {
-  leads: Lead[];
+  leads: Awaited<ReturnType<typeof getLeadsWithCoords>>;
   showOnlyRouted?: boolean;
   height?: string;
 }
@@ -65,13 +71,16 @@ export default function MapView({ leads, showOnlyRouted = false, height = "100%"
 
   // Filter leads with valid coordinates
   const validLeads = useMemo(
-    () =>
-      leads.filter((l) => l.lat && l.lng).map((l) => ({
-        ...l,
-        lat: Number(l.lat),
-        lng: Number(l.lng),
-      })),
-    [leads]
+    () => leads
+      .filter((lead) => lead.lat !== null && lead.lng !== null && (!showOnlyRouted || !!lead.routeOrder))
+      .map((lead) => ({ ...lead, lat: Number(lead.lat), lng: Number(lead.lng) }))
+      .filter((lead) => Number.isFinite(lead.lat) && Number.isFinite(lead.lng)
+        && Math.abs(lead.lat) <= 90 && Math.abs(lead.lng) <= 180),
+    [leads, showOnlyRouted]
+  );
+  const leadPositions = useMemo<LeafletLatLng[]>(
+    () => validLeads.map(({ lat, lng }) => [lat, lng]),
+    [validLeads],
   );
 
   // Calculate TSP route
@@ -169,6 +178,8 @@ export default function MapView({ leads, showOnlyRouted = false, height = "100%"
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
+        <FitLeadBounds positions={leadPositions} />
+
         {/* User location marker */}
         {userLocation && userIcon && (
           <Marker position={userLocation} icon={userIcon}>
@@ -188,44 +199,48 @@ export default function MapView({ leads, showOnlyRouted = false, height = "100%"
 
         {/* Lead markers */}
         {leadIcon &&
-          (showOnlyRouted ? validLeads.filter((l) => l.routeOrder) : validLeads).map((lead) => (
+          validLeads.map((lead) => (
             <Marker
               key={lead.id}
               position={[lead.lat, lead.lng]}
               icon={leadIcon}
             >
-              <Popup>
-                <div className="space-y-2 max-w-[240px]">
-                  <p className="font-semibold text-sm leading-tight">{lead.nombre}</p>
+              <Popup maxWidth={285} maxHeight={320} autoPanPadding={[18, 18]}>
+                <div className="min-w-[182px] space-y-2 break-words pr-1">
+                  <h2 className="text-base font-semibold leading-tight">{lead.nombre}</h2>
+                  <div className="text-xs text-muted-foreground">
+                    {formatLeadRubro(lead.rubro)}{lead.categoria && ` · ${lead.categoria}`}
+                  </div>
                   {lead.rating && (
-                    <div className="flex items-center gap-1 text-xs">
-                      <span className="text-amber-500">★</span>
-                      <span className="font-medium">{lead.rating}</span>
+                    <div className="text-xs"><span className="text-amber-600">★ {lead.rating}</span>
+                      {lead.cantReviews ? ` (${lead.cantReviews} reseñas)` : ""}
                     </div>
                   )}
-                  {lead.direccion && (
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      {lead.direccion}
-                    </p>
-                  )}
-                  {lead.telefono && (
-                    <a
-                      href={`tel:${lead.telefono}`}
-                      className="block text-xs text-brand-500 hover:text-brand-600 font-medium"
-                    >
-                      📞 {lead.telefono}
-                    </a>
-                  )}
-                  {lead.scrapedWhatsapp && (
-                    <a
-                      href={lead.scrapedWhatsapp}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block text-xs text-emerald-500 hover:text-emerald-600 font-medium"
-                    >
-                      💬 WhatsApp
-                    </a>
-                  )}
+                  {lead.direccion && <div className="text-sm text-muted-foreground">{lead.direccion}</div>}
+                  {(lead.barrio || lead.ciudad) && <div className="text-xs text-muted-foreground">
+                    {[lead.barrio, lead.ciudad].filter(Boolean).join(", ")}
+                  </div>}
+                  <div className="text-xs tabular-nums text-muted-foreground">{lead.lat.toFixed(5)}, {lead.lng.toFixed(5)}</div>
+                  {lead.servicios && <div className="text-sm">
+                    <span className="font-semibold">Servicios publicados:</span> {lead.servicios}
+                  </div>}
+                  <div className="rounded-md bg-muted px-2 py-1.5 text-xs">
+                    <strong>Etapa:</strong> {PIPELINE_STAGES.find(([id]) => id === lead.pipelineStage)?.[1] ?? "Nuevo"}
+                    {lead.nextAction && <div className="mt-1">Próximo paso: {lead.nextAction}</div>}
+                  </div>
+                  {lead.horarios && <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Horarios</summary><div className="mt-1">{lead.horarios}</div></details>}
+                  {lead.telefono && <a className="block text-sm font-medium" href={`tel:${lead.telefono.replace(/[^+0-9]/g, "")}`}>Llamar: {lead.telefono}</a>}
+                  {lead.scrapedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.scrapedEmail) &&
+                    <a className="block text-sm font-medium" href={`mailto:${lead.scrapedEmail}`}>Correo comercial</a>}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <WhatsAppButton whatsapp={lead.scrapedWhatsapp} mensaje={lead.mensajeWhatsapp}
+                      nombre={lead.nombre} rubro={lead.rubro} />
+                    {publicWebUrl(lead.website) && <a className="inline-flex min-h-[44px] items-center text-sm font-medium underline"
+                      href={publicWebUrl(lead.website)!} target="_blank" rel="noopener noreferrer">Sitio web</a>}
+                    <Link className="inline-flex min-h-[44px] items-center text-sm font-medium underline" href={`/leads/${lead.id}`}>Ver ficha</Link>
+                    {publicWebUrl(lead.mapsUrl) && <a className="inline-flex min-h-[44px] items-center text-sm font-medium underline"
+                      href={publicWebUrl(lead.mapsUrl)!} target="_blank" rel="noopener noreferrer">Cómo llegar</a>}
+                  </div>
                 </div>
               </Popup>
             </Marker>
@@ -248,7 +263,7 @@ export default function MapView({ leads, showOnlyRouted = false, height = "100%"
         <div className="glass-strong rounded-xl shadow-lg px-3.5 py-2 text-xs font-medium">
           <span className="flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 text-red-500" />
-            {validLeads.length} clínicas
+            {validLeads.length} prospectos
           </span>
         </div>
         {route.length > 1 && (

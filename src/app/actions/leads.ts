@@ -1,84 +1,97 @@
 "use server";
 
 import { db } from "@/db";
-import { leads, type NewLead } from "@/db/schema";
-import { desc, eq, sql } from "drizzle-orm";
+import { leads } from "@/db/schema";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getSession } from "@/app/actions/auth";
+import { normalizeLeadRubro } from "@/lib/lead-rubros";
 
-export async function getLeads() {
-  return await db.select().from(leads).orderBy(desc(leads.rating));
+async function requireLeadSession() {
+  if (!await getSession()) redirect("/login");
+}
+
+export async function getLeads(rubro?: string) {
+  await requireLeadSession();
+  return await db.select().from(leads).where(rubro ? eq(leads.rubro, rubro) : undefined).orderBy(desc(leads.rating), leads.id);
 }
 
 export async function getLeadById(id: number) {
+  await requireLeadSession();
   const result = await db.select().from(leads).where(eq(leads.id, id));
   return result[0] || null;
 }
 
-export async function getLeadsWithCoords() {
-  return await db
-    .select()
-    .from(leads)
-    .where(sql`${leads.lat} IS NOT NULL AND ${leads.lng} IS NOT NULL`)
-    .orderBy(desc(leads.rating));
+const hasCoordinates = sql`${leads.lat} BETWEEN -90 AND 90 AND ${leads.lng} BETWEEN -180 AND 180`;
+
+export async function getLeadsWithCoords(rubro?: string) {
+  await requireLeadSession();
+  return await db.select({
+    id: leads.id, nombre: leads.nombre, rubro: leads.rubro, categoria: leads.categoria, servicios: leads.servicios,
+    pipelineStage: leads.pipelineStage, nextAction: leads.nextAction,
+    direccion: leads.direccion, barrio: leads.barrio, ciudad: leads.ciudad,
+    telefono: leads.telefono, scrapedWhatsapp: leads.scrapedWhatsapp, mensajeWhatsapp: leads.mensajeWhatsapp,
+    scrapedEmail: leads.scrapedEmail, website: leads.website, horarios: leads.horarios, mapsUrl: leads.mapsUrl,
+    lat: leads.lat, lng: leads.lng, rating: leads.rating, cantReviews: leads.cantReviews, routeOrder: leads.routeOrder,
+  }).from(leads)
+    .where(and(hasCoordinates, rubro ? eq(leads.rubro, rubro) : undefined))
+    .orderBy(desc(leads.rating), leads.id);
 }
 
-export async function getStats() {
-  const total = await db.select({ count: sql<number>`count(*)` }).from(leads);
-  const withPhone = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(leads)
-    .where(sql`${leads.telefono} IS NOT NULL`);
-  const withEmail = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(leads)
-    .where(sql`${leads.scrapedEmail} IS NOT NULL`);
-  const withCoords = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(leads)
-    .where(sql`${leads.lat} IS NOT NULL AND ${leads.lng} IS NOT NULL`);
-  const withWhatsapp = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(leads)
-    .where(sql`${leads.scrapedWhatsapp} IS NOT NULL`);
-  const withInstagram = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(leads)
-    .where(sql`${leads.scrapedInstagram} IS NOT NULL`);
-  const withWebsite = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(leads)
-    .where(sql`${leads.website} IS NOT NULL`);
+export async function getLeadRubros(onlyOnMap = false) {
+  await requireLeadSession();
+  const count = onlyOnMap ? sql<number>`count(*) FILTER (WHERE ${hasCoordinates})` : sql<number>`count(*)`;
+  const rows = await db.select({ rubro: leads.rubro, count }).from(leads)
+    .groupBy(leads.rubro)
+    .orderBy(leads.rubro);
+  const result = new Map<string, number>([["clinicas", 0], ["talleres", 0]]);
+  for (const row of rows) result.set(row.rubro, Number(row.count));
+  return [...result].map(([rubro, count]) => ({ rubro, count }));
+}
 
-  const barrios = await db
-    .select({ barrio: leads.barrio, count: sql<number>`count(*)` })
-    .from(leads)
-    .where(sql`${leads.barrio} IS NOT NULL`)
-    .groupBy(leads.barrio)
-    .orderBy(sql`count(*) desc`);
+export async function setLeadRubro(leadId: number, formData: FormData) {
+  await requireLeadSession();
+  if (!Number.isSafeInteger(leadId) || leadId <= 0 || leadId > 2147483647) {
+    throw new Error("Lead inválido.");
+  }
+  const value = formData.get("rubro");
+  const rubro = typeof value === "string" && value.length <= 160 ? normalizeLeadRubro(value) : null;
+  if (!rubro) redirect(`/leads/${leadId}?rubroError=1`);
+  await db.update(leads).set({ rubro, updatedAt: new Date() }).where(eq(leads.id, leadId));
+  revalidatePath("/mapa");
+  revalidatePath("/leads");
+  revalidatePath(`/leads/${leadId}`);
+  redirect(`/leads/${leadId}`);
+}
 
+export async function getStats(rubro?: string) {
+  await requireLeadSession();
+  const scope = rubro ? eq(leads.rubro, rubro) : undefined;
+  const area = sql<string>`coalesce(nullif(${leads.barrio}, ''), nullif(${leads.ciudad}, ''))`;
+  const [totals, neighborhoods] = await Promise.all([
+    db.select({
+      total: sql<number>`count(*)`,
+      withPhone: sql<number>`count(*) FILTER (WHERE ${leads.telefono} IS NOT NULL)`,
+      withEmail: sql<number>`count(*) FILTER (WHERE ${leads.scrapedEmail} IS NOT NULL)`,
+      withCoords: sql<number>`count(*) FILTER (WHERE ${hasCoordinates})`,
+      withWhatsapp: sql<number>`count(*) FILTER (WHERE ${leads.scrapedWhatsapp} IS NOT NULL)`,
+      withInstagram: sql<number>`count(*) FILTER (WHERE coalesce(${leads.scrapedInstagram}, ${leads.instagram}) IS NOT NULL)`,
+      withWebsite: sql<number>`count(*) FILTER (WHERE ${leads.website} IS NOT NULL)`,
+    }).from(leads).where(scope),
+    db.select({ barrio: area, count: sql<number>`count(*)` })
+      .from(leads)
+      .where(and(scope, sql`${area} IS NOT NULL`))
+      .groupBy(area)
+      .orderBy(sql`count(*) desc`, area)
+      .limit(10),
+  ]);
+  const result = totals[0];
   return {
-    total: Number(total[0]?.count || 0),
-    withPhone: Number(withPhone[0]?.count || 0),
-    withEmail: Number(withEmail[0]?.count || 0),
-    withCoords: Number(withCoords[0]?.count || 0),
-    withWhatsapp: Number(withWhatsapp[0]?.count || 0),
-    withInstagram: Number(withInstagram[0]?.count || 0),
-    withWebsite: Number(withWebsite[0]?.count || 0),
-    barrios: barrios.slice(0, 10),
+    total: Number(result?.total || 0), withPhone: Number(result?.withPhone || 0),
+    withEmail: Number(result?.withEmail || 0), withCoords: Number(result?.withCoords || 0),
+    withWhatsapp: Number(result?.withWhatsapp || 0), withInstagram: Number(result?.withInstagram || 0),
+    withWebsite: Number(result?.withWebsite || 0),
+    barrios: neighborhoods.map(({ barrio, count }) => ({ barrio, count: Number(count) })),
   };
-}
-
-export async function deleteLead(id: number) {
-  await db.delete(leads).where(eq(leads.id, id));
-  revalidatePath("/");
-  revalidatePath("/leads");
-}
-
-export async function updateLead(id: number, data: Partial<NewLead>) {
-  await db
-    .update(leads)
-    .set({ ...data, updatedAt: new Date() })
-    .where(eq(leads.id, id));
-  revalidatePath("/");
-  revalidatePath("/leads");
 }

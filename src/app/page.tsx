@@ -1,7 +1,9 @@
-import { getStats } from "@/app/actions/leads";
+import { getLeadRubros, getStats } from "@/app/actions/leads";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MapPin, Phone, Mail, MessageCircle, Camera, Globe, ArrowRight, Building2 } from "lucide-react";
 import Link from "next/link";
+import { LeadRubroFilter } from "@/components/lead-rubro-filter";
+import { formatLeadRubro, getActiveRubro } from "@/lib/lead-rubros";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +25,12 @@ const statCards = [
   { key: "withWebsite", label: "Con Sitio Web" },
 ] as const;
 
-export default async function DashboardPage() {
-  const stats = await getStats();
+export default async function DashboardPage({ searchParams }: {
+  searchParams: Promise<{ rubro?: string | string[] }>;
+}) {
+  const [params, rubros] = await Promise.all([searchParams, getLeadRubros()]);
+  const rubro = getActiveRubro(params.rubro, rubros.map((row) => row.rubro));
+  const stats = await getStats(rubro);
 
   return (
     <div className="space-y-8">
@@ -35,11 +41,11 @@ export default async function DashboardPage() {
             Dashboard
           </h1>
           <p className="text-muted-foreground mt-1">
-            Resumen de prospección — <span className="font-medium text-foreground">{stats.total} clínicas</span> en Córdoba Capital
+            Resumen de prospección — <span className="font-medium text-foreground">{stats.total} prospectos</span>
           </p>
         </div>
         <Link
-          href="/mapa"
+          href={rubro ? { pathname: "/mapa", query: { rubro } } : "/mapa"}
           className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-brand-500 to-brand-700 hover:from-brand-600 hover:to-brand-800 shadow-lg shadow-brand-500/25 hover:shadow-brand-500/35 transition-all duration-200 hover-lift"
         >
           <MapPin className="h-4 w-4" />
@@ -47,6 +53,8 @@ export default async function DashboardPage() {
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
+
+      <LeadRubroFilter path="/" rubros={rubros} active={rubro} />
 
       {/* Main metric */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-indigo-900 p-8 text-white">
@@ -58,7 +66,7 @@ export default async function DashboardPage() {
           </div>
           <div className="flex items-center gap-3 bg-white/10 backdrop-blur-sm rounded-xl px-5 py-3">
             <MapPin className="h-5 w-5 text-brand-200" />
-            <span className="text-sm text-brand-100">Córdoba Capital, Argentina</span>
+            <span className="text-sm text-brand-100">{rubro ? formatLeadRubro(rubro) : "Todos los rubros"}</span>
           </div>
         </div>
       </div>
@@ -108,7 +116,7 @@ export default async function DashboardPage() {
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <Building2 className="h-5 w-5 text-brand-500" />
-            Top Barrios
+            Zonas con más prospectos
           </CardTitle>
         </CardHeader>
         <CardContent>

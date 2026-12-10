@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MapPin, LayoutDashboard, List, LogOut, User, BookOpen } from "lucide-react";
+import { MapPin, LayoutDashboard, List, LogOut, User, BookOpen, Columns3 } from "lucide-react";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/leads", label: "Leads", icon: List },
+  { href: "/pipeline", label: "Pipeline", icon: Columns3 },
   { href: "/mapa", label: "Mapa", icon: MapPin },
   { href: "/guia", label: "Guía", icon: BookOpen },
 ];
@@ -42,6 +43,9 @@ export function Navbar({ session }: NavbarProps) {
               <Link
                 key={href}
                 href={href}
+                aria-label={label}
+                title={label}
+                aria-current={isActive ? "page" : undefined}
                 className={`
                   relative inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium
                   transition-all duration-200

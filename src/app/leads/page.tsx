@@ -1,11 +1,18 @@
-import { getLeads } from "@/app/actions/leads";
+import { getLeadRubros, getLeads } from "@/app/actions/leads";
 import { LeadCardGrid } from "@/components/lead-card-grid";
 import { List } from "lucide-react";
+import Link from "next/link";
+import { LeadRubroFilter } from "@/components/lead-rubro-filter";
+import { getActiveRubro } from "@/lib/lead-rubros";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadsPage() {
-  const leads = await getLeads();
+export default async function LeadsPage({ searchParams }: {
+  searchParams: Promise<{ rubro?: string | string[] }>;
+}) {
+  const [params, rubros] = await Promise.all([searchParams, getLeadRubros()]);
+  const rubro = getActiveRubro(params.rubro, rubros.map((row) => row.rubro));
+  const leads = await getLeads(rubro);
 
   return (
     <div className="space-y-6">
@@ -13,7 +20,7 @@ export default async function LeadsPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Leads</h1>
           <p className="text-muted-foreground mt-1">
-            <span className="font-medium text-foreground">{leads.length} clínicas</span> y centros estéticos en Córdoba Capital
+            <span className="font-medium text-foreground">{leads.length} prospectos</span>
           </p>
         </div>
         <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-brand-50 dark:bg-brand-500/10">
@@ -24,6 +31,8 @@ export default async function LeadsPage() {
         </div>
       </div>
 
+      <Link className="inline-flex rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted" href="/leads/nuevo">Agregar prospecto</Link>
+      <LeadRubroFilter path="/leads" rubros={rubros} active={rubro} />
       <LeadCardGrid leads={leads} />
     </div>
   );

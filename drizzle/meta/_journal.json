@@ -15,6 +15,20 @@
       "when": 1782868412567,
       "tag": "0001_neat_nighthawk",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796881105900,
+      "tag": "0002_lead_rubros_pipeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796881482513,
+      "tag": "0003_lead_servicios",
+      "breakpoints": true
     }
   ]
 }

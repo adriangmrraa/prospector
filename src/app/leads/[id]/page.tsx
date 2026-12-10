@@ -1,32 +1,39 @@
-import { getLeadById } from "@/app/actions/leads";
+import { getLeadById, getLeadRubros, setLeadRubro } from "@/app/actions/leads";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { LeadPipelinePanel } from "@/components/lead-pipeline-panel";
 import { VisitPanel } from "@/components/visit-panel";
 import {
   MapPin, Phone, MessageCircle, Mail, Camera, Globe, Star, ArrowLeft,
   Clock, Route, ExternalLink, ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
+import { draftWhatsAppLink, publicWebUrl } from "@/lib/lead-contact";
+import { formatLeadRubro, UNCLASSIFIED_RUBRO } from "@/lib/lead-rubros";
 
 export const dynamic = "force-dynamic";
 
 export default async function LeadDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ rubroError?: string }>;
 }) {
-  const { id } = await params;
-  const lead = await getLeadById(Number(id));
-
+  const [{ id }, { rubroError }] = await Promise.all([params, searchParams]);
+  if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647) notFound();
+  const [lead, rubros] = await Promise.all([getLeadById(Number(id)), getLeadRubros()]);
   if (!lead) notFound();
+  const saveRubro = setLeadRubro.bind(null, lead.id);
+  const rubroOptions = [...new Set(["clinicas", "talleres", UNCLASSIFIED_RUBRO, ...rubros.map((x) => x.rubro)])];
 
   const contactItems = [
     { label: "Teléfono", value: lead.telefono, icon: Phone, href: lead.telefono ? `tel:${lead.telefono}` : null, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
-    { label: "WhatsApp", value: lead.scrapedWhatsapp, icon: MessageCircle, href: lead.scrapedWhatsapp, color: "text-green-500", bg: "bg-green-50 dark:bg-green-500/10", external: true },
+    { label: "WhatsApp", value: lead.scrapedWhatsapp, icon: MessageCircle, href: draftWhatsAppLink({ nombre: lead.nombre, rubro: lead.rubro, whatsapp: lead.scrapedWhatsapp, mensaje: lead.mensajeWhatsapp }), color: "text-green-500", bg: "bg-green-50 dark:bg-green-500/10", external: true },
     { label: "Email", value: lead.scrapedEmail, icon: Mail, href: lead.scrapedEmail ? `mailto:${lead.scrapedEmail}` : null, color: "text-violet-500", bg: "bg-violet-50 dark:bg-violet-500/10" },
-    { label: "Instagram", value: lead.scrapedInstagram, icon: Camera, href: lead.scrapedInstagram ? `https://instagram.com/${lead.scrapedInstagram.replace("@", "")}` : null, color: "text-pink-500", bg: "bg-pink-50 dark:bg-pink-500/10", external: true },
-    { label: "Sitio Web", value: lead.website, icon: Globe, href: lead.website ? (lead.website.startsWith("http") ? lead.website : `https://${lead.website}`) : null, color: "text-sky-500", bg: "bg-sky-50 dark:bg-sky-500/10", external: true },
+    { label: "Instagram", value: lead.scrapedInstagram, icon: Camera, href: lead.scrapedInstagram ? /^https?:\/\/(?:www\.)?instagram\.com\//i.test(lead.scrapedInstagram) ? lead.scrapedInstagram : `https://instagram.com/${lead.scrapedInstagram.replace("@", "")}` : null, color: "text-pink-500", bg: "bg-pink-50 dark:bg-pink-500/10", external: true },
+    { label: "Sitio Web", value: lead.website, icon: Globe, href: publicWebUrl(lead.website), color: "text-sky-500", bg: "bg-sky-50 dark:bg-sky-500/10", external: true },
   ].filter((c) => c.value);
 
   return (
@@ -48,6 +55,7 @@ export default async function LeadDetailPage({
             <div className="space-y-2">
               <CardTitle className="text-2xl tracking-tight">{lead.nombre}</CardTitle>
               <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline">{formatLeadRubro(lead.rubro)}</Badge>
                 {lead.categoria && (
                   <Badge variant="secondary" className="rounded-lg text-xs font-medium">
                     {lead.categoria}
@@ -77,6 +85,22 @@ export default async function LeadDetailPage({
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          <form action={saveRubro} className="space-y-2">
+            <label htmlFor="lead-rubro" className="block text-sm font-medium">Rubro</label>
+            <div className="flex flex-wrap gap-2">
+              <input id="lead-rubro" name="rubro" list="lead-rubro-options" maxLength={80}
+                required defaultValue={formatLeadRubro(lead.rubro)}
+                className="rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+              <datalist id="lead-rubro-options">
+                {rubroOptions.map((rubro) => <option key={rubro} value={formatLeadRubro(rubro)} />)}
+              </datalist>
+              <button type="submit" className="rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted">
+                Guardar rubro
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">Elegí uno existente o escribí un rubro nuevo.</p>
+            {rubroError === "1" && <p role="alert" className="text-sm text-destructive">Ingresá un rubro válido.</p>}
+          </form>
           {lead.direccion && (
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-lg bg-brand-50 dark:bg-brand-500/10 shrink-0">
@@ -84,12 +108,26 @@ export default async function LeadDetailPage({
               </div>
               <div>
                 <p className="text-sm font-medium">{lead.direccion}</p>
-                {lead.barrio && (
-                  <p className="text-xs text-muted-foreground mt-0.5">{lead.barrio}</p>
+                {(lead.barrio || lead.ciudad) && (
+                  <p className="text-xs text-muted-foreground mt-0.5">{[lead.barrio, lead.ciudad].filter(Boolean).join(", ")}</p>
                 )}
               </div>
             </div>
           )}
+          {lead.lat !== null && lead.lng !== null && (
+            <div className="flex flex-wrap items-center gap-x-3 text-sm">
+              <span className="text-muted-foreground">GPS: {lead.lat}, {lead.lng}</span>
+              {lead.mapsUrl && /^https?:\/\//i.test(lead.mapsUrl) && (
+                <a className="text-brand-600 underline" href={lead.mapsUrl} target="_blank" rel="noopener noreferrer">
+                  Ver en el mapa
+                </a>
+              )}
+            </div>
+          )}
+          {lead.servicios && <div>
+            <p className="text-sm font-medium">Servicios publicados</p>
+            <p className="text-sm text-muted-foreground">{lead.servicios}</p>
+          </div>}
           {lead.horarios && (
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-lg bg-muted shrink-0">
@@ -116,6 +154,8 @@ export default async function LeadDetailPage({
           )}
         </CardContent>
       </Card>
+
+      <LeadPipelinePanel lead={lead} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Messages section */}

@@ -1,85 +1,25 @@
-/**
- * seed-admin.ts
- * Crea el usuario admin en Neon con contraseña hasheada con bcrypt.
- *
- * Uso:
- *   npx tsx src/scripts/seed-admin.ts
- *
- * Requiere DATABASE_URL en .env.local
- */
-
-import "dotenv/config";
-import * as fs from "fs";
-import * as path from "path";
-
-// dotenv/config solo carga .env, cargamos .env.local manualmente
-const envLocal = path.resolve(__dirname ?? process.cwd(), "../.env.local");
-if (fs.existsSync(envLocal)) {
-  const content = fs.readFileSync(envLocal, "utf-8");
-  for (const line of content.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eqIdx = trimmed.indexOf("=");
-    if (eqIdx === -1) continue;
-    const key = trimmed.slice(0, eqIdx).trim();
-    const val = trimmed.slice(eqIdx + 1).trim();
-    if (!process.env[key]) process.env[key] = val;
-  }
-}
-
-import { db } from "../db";
-import { users } from "../db/schema";
-import { eq } from "drizzle-orm";
+/** Creates or rotates an admin using credentials supplied through environment variables. */
+import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
+import { eq } from "drizzle-orm";
 
-const ADMIN_USERNAME = "admin";
-const ADMIN_PASSWORD = "Prospector2026!";
+dotenv.config({ path: [".env.local", ".env"], quiet: true });
 
 async function main() {
-  if (!process.env.DATABASE_URL) {
-    console.error("❌ DATABASE_URL no está configurada en .env.local");
-    process.exit(1);
+  const username = (process.env.PROSPECTOR_ADMIN_USERNAME ?? "admin").trim();
+  const password = process.env.PROSPECTOR_ADMIN_PASSWORD;
+  if (!process.env.DATABASE_URL || !username || username.length > 100 || !password || password.length < 16) {
+    throw new Error("Configurá DATABASE_URL y PROSPECTOR_ADMIN_PASSWORD (al menos 16 caracteres).");
   }
-
-  console.log("📦 Conectando a Neon...");
-  console.log(`👤 Creando usuario: "${ADMIN_USERNAME}"`);
-
-  // Hashear contraseña con bcrypt (12 rounds = ~250ms, seguro para producción)
-  const salt = await bcrypt.genSalt(12);
-  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, salt);
-
-  // Verificar si ya existe
-  const existing = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.username, ADMIN_USERNAME));
-
-  if (existing.length > 0) {
-    // Actualizar contraseña
-    await db
-      .update(users)
-      .set({ passwordHash })
-      .where(eq(users.username, ADMIN_USERNAME));
-    console.log("✅ Usuario admin actualizado con nueva contraseña");
-  } else {
-    // Insertar nuevo
-    await db.insert(users).values({
-      username: ADMIN_USERNAME,
-      passwordHash,
-    });
-    console.log("✅ Usuario admin creado exitosamente");
-  }
-
-  console.log("\n" + "=".repeat(50));
-  console.log("🔐 CREDENCIALES DE ADMIN");
-  console.log("   Usuario: admin");
-  console.log("   Contraseña: Prospector2026!");
-  console.log("=".repeat(50));
-  console.log("\n⚠️  Cambiá la contraseña en producción.");
-  console.log("   Editala en src/scripts/seed-admin.ts y volvé a correrlo.");
+  const [{ db }, { users }] = await Promise.all([import("../db"), import("../db/schema")]);
+  const passwordHash = await bcrypt.hash(password, 12);
+  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.username, username));
+  if (existing) await db.update(users).set({ passwordHash }).where(eq(users.id, existing.id));
+  else await db.insert(users).values({ username, passwordHash });
+  console.log(existing ? "Credencial actualizada." : "Usuario creado.");
 }
 
-main().catch((err) => {
-  console.error("\n💥 Error:", err.message);
-  process.exit(1);
+main().catch(() => {
+  console.error("No se pudo crear o actualizar el usuario. Verificá el entorno y la conexión segura.");
+  process.exitCode = 1;
 });
