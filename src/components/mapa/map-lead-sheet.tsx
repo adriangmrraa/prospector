@@ -157,7 +157,7 @@ export function MapLeadSheet({ lead, onDismiss }: { lead: MapLead; onDismiss: ()
           </ul>
           <div className="flex flex-wrap gap-2">
             <WhatsAppButton whatsapp={lead.scrapedWhatsapp} mensaje={lead.mensajeWhatsapp}
-              nombre={lead.nombre} rubro={lead.rubro} ciudad={lead.ciudad} className="flex-1 shrink-0 justify-center whitespace-nowrap" />
+              nombre={lead.nombre} rubro={lead.rubro} ciudad={lead.ciudad} direccion={lead.direccion} className="flex-1 shrink-0 justify-center whitespace-nowrap" />
             <Link className={`${actionStyle} flex-1 whitespace-nowrap`} href={`/leads/${lead.id}`}>
               Ver ficha <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
             </Link>

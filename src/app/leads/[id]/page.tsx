@@ -31,7 +31,7 @@ export default async function LeadDetailPage({
 
   const channels = leadPublicChannels(lead);
   const isWorkshop = lead.rubro === "talleres";
-  const whatsappContact = { nombre: lead.nombre, rubro: lead.rubro, ciudad: lead.ciudad, whatsapp: lead.scrapedWhatsapp, mensaje: lead.mensajeWhatsapp };
+  const whatsappContact = { nombre: lead.nombre, rubro: lead.rubro, ciudad: lead.ciudad, direccion: lead.direccion, whatsapp: lead.scrapedWhatsapp, mensaje: lead.mensajeWhatsapp };
   const whatsappDraft = isWorkshop && draftWhatsAppLink(whatsappContact)
     ? carCheckWhatsAppMessage(whatsappContact)
     : lead.mensajeWhatsapp;

@@ -24,12 +24,21 @@ test("the workshop draft replaces old campaign text while keeping the original n
 });
 
 test("remote draft does not promise a visit outside Córdoba or for an unknown city", () => {
-  for (const ciudad of ["Rosario", "Villa María, Córdoba", null]) {
-    const input = { ...workshop, ciudad, mensaje: null };
+  for (const ciudad of ["Rosario", "Villa María", null]) {
+    const input = { ...workshop, ciudad, direccion: "Av. Córdoba 123, Rosario, Santa Fe", mensaje: null };
     const text = href(input).searchParams.get("text");
     assert.match(text, /Soy Adrián Gamarra, de CAR CHECK/);
     assert.match(text, /hacer la instalación remota cuando sea compatible/);
     assert.doesNotMatch(text, /ir a tu taller|comentá|mandá DM|40%/);
+  }
+});
+
+test("a verified Córdoba province suffix also offers the visit", () => {
+  for (const location of [
+    { ciudad: "Marcos Juárez, Córdoba" },
+    { ciudad: "Villa María", direccion: "Av. Alem 100, Villa María, Córdoba, Argentina" },
+  ]) {
+    assert.match(href({ ...workshop, ...location }).searchParams.get("text"), /En Córdoba podemos ir a tu taller/);
   }
 });
 

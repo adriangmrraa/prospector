@@ -64,7 +64,7 @@ export function TalleresGuide() {
 
       <Section id="taller-angulos" title="Tres ángulos para iniciar la conversación">
         <ul className="list-disc space-y-2 pl-5">
-          <li><strong>Actualizarse sin frenar el taller:</strong> en Córdoba Capital podemos ir al taller, revisar el equipo y capacitar ahí al equipo de trabajo. Preguntá qué servicio le cuesta prestar con los vehículos que recibe.</li>
+          <li><strong>Actualizarse sin frenar el taller:</strong> en Córdoba podemos ir al taller, revisar el equipo y capacitar ahí al equipo de trabajo. Preguntá qué servicio le cuesta prestar con los vehículos que recibe.</li>
           <li><strong>Dejar de pedir prestado el escáner:</strong> ayudamos a elegir y configurar una opción propia según vehículos, funciones y presupuesto. No asegures ahorros ni equivalencia sin una comparación documentada.</li>
           <li><strong>Pack Promocional 2027:</strong> actualizaciones y software de información técnica según cobertura, licencias y disponibilidad. Consultá la configuración antes de indicar marcas, versiones o condiciones.</li>
         </ul>

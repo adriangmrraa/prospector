@@ -12,6 +12,7 @@ type WhatsAppDraftInput = {
   nombre: string;
   rubro: string;
   ciudad?: string | null;
+  direccion?: string | null;
   whatsapp?: string | null;
   mensaje?: string | null;
   useSavedDraft?: boolean;
@@ -28,13 +29,17 @@ function carCheckSender(legacy?: string | null) {
     : "Adrián Gamarra";
 }
 
-export function carCheckWhatsAppMessage(input: Pick<WhatsAppDraftInput, "nombre" | "ciudad" | "mensaje">): string {
+export function carCheckWhatsAppMessage(input: Pick<WhatsAppDraftInput, "nombre" | "ciudad" | "direccion" | "mensaje">): string {
   const name = input.nombre.trim();
   const opening = name ? `Hola, ${name}.` : "Hola, ¿cómo están?";
   const city = normalize(input.ciudad ?? "");
-  const isCordobaCity = /^(?:ciudad de )?cordoba(?: capital)?(?:, cordoba)?$/.test(city);
+  const address = normalize(input.direccion ?? "");
+  const provinceMarker = /,\s*(?:provincia de )?cordoba(?:,\s*argentina)?$/;
+  const isCordoba = /^(?:(?:ciudad|provincia) de )?cordoba(?: capital)?$/.test(city)
+    || provinceMarker.test(city)
+    || provinceMarker.test(address);
   const service = "Actualizamos e instalamos software de diagnóstico compatible, vendemos software de información técnica con licencia y damos capacitación práctica.";
-  const modality = isCordobaCity
+  const modality = isCordoba
     ? "En Córdoba podemos ir a tu taller y capacitarte ahí."
     : "Podemos revisar tu equipo a distancia y hacer la instalación remota cuando sea compatible.";
   return `${opening} Soy ${carCheckSender(input.mensaje)}, de CAR CHECK. ${service} ${modality} ¿Qué equipo usás hoy y qué te gustaría resolver?`;

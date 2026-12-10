@@ -103,6 +103,7 @@ export function LeadCard({ lead }: LeadCardProps) {
           nombre={lead.nombre}
           rubro={lead.rubro}
           ciudad={lead.ciudad}
+          direccion={lead.direccion}
           className="shrink-0"
         />
       </div>
