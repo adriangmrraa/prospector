@@ -9,7 +9,8 @@ import {
   Clock, Route, ExternalLink, ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
-import { draftWhatsAppLink, publicWebUrl } from "@/lib/lead-contact";
+import { leadPublicChannels } from "@/lib/lead-social";
+import { draftWhatsAppLink } from "@/lib/lead-contact";
 import { formatLeadRubro, UNCLASSIFIED_RUBRO } from "@/lib/lead-rubros";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +29,15 @@ export default async function LeadDetailPage({
   const saveRubro = setLeadRubro.bind(null, lead.id);
   const rubroOptions = [...new Set(["clinicas", "talleres", UNCLASSIFIED_RUBRO, ...rubros.map((x) => x.rubro)])];
 
+  const channels = leadPublicChannels(lead);
   const contactItems = [
     { label: "Teléfono", value: lead.telefono, icon: Phone, href: lead.telefono ? `tel:${lead.telefono}` : null, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
     { label: "WhatsApp", value: lead.scrapedWhatsapp, icon: MessageCircle, href: draftWhatsAppLink({ nombre: lead.nombre, rubro: lead.rubro, whatsapp: lead.scrapedWhatsapp, mensaje: lead.mensajeWhatsapp }), color: "text-green-500", bg: "bg-green-50 dark:bg-green-500/10", external: true },
     { label: "Email", value: lead.scrapedEmail, icon: Mail, href: lead.scrapedEmail ? `mailto:${lead.scrapedEmail}` : null, color: "text-violet-500", bg: "bg-violet-50 dark:bg-violet-500/10" },
-    { label: "Instagram", value: lead.scrapedInstagram, icon: Camera, href: lead.scrapedInstagram ? /^https?:\/\/(?:www\.)?instagram\.com\//i.test(lead.scrapedInstagram) ? lead.scrapedInstagram : `https://instagram.com/${lead.scrapedInstagram.replace("@", "")}` : null, color: "text-pink-500", bg: "bg-pink-50 dark:bg-pink-500/10", external: true },
-    { label: "Sitio Web", value: lead.website, icon: Globe, href: publicWebUrl(lead.website), color: "text-sky-500", bg: "bg-sky-50 dark:bg-sky-500/10", external: true },
+    { label: "Instagram", value: channels.instagram, icon: Camera, href: channels.instagram, color: "text-pink-500", bg: "bg-pink-50 dark:bg-pink-500/10", external: true },
+    { label: "Facebook", value: channels.facebook, icon: Globe, href: channels.facebook, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", external: true },
+    { label: "TikTok", value: channels.tiktok, icon: Globe, href: channels.tiktok, color: "text-violet-500", bg: "bg-violet-50 dark:bg-violet-500/10", external: true },
+    { label: "Sitio Web", value: channels.website, icon: Globe, href: channels.website, color: "text-sky-500", bg: "bg-sky-50 dark:bg-sky-500/10", external: true },
   ].filter((c) => c.value);
 
   return (

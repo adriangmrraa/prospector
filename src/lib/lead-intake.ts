@@ -1,3 +1,4 @@
+import { businessWebsiteUrl, publicSocialUrl } from "./lead-social";
 import { normalizeLeadRubro } from "./lead-rubros";
 
 export function validateLeadIntake(form: FormData) {
@@ -27,6 +28,15 @@ export function validateLeadIntake(form: FormData) {
       if (!["http:", "https:"].includes(u.protocol) || u.username || u.password || rawSource.length > 1000) throw new Error();
     } catch { return { error: "La fuente tiene que ser un enlace público HTTP o HTTPS." } as const; }
   }
+  const rawWebsite = val("website");
+  const website = businessWebsiteUrl(rawWebsite);
+  if (rawWebsite && (!website || rawWebsite.length > 500))
+    return { error: "Ingresá un sitio web válido; los perfiles van en su campo de red social." } as const;
+  const rawInstagram = val("instagram"), rawFacebook = val("facebook"), rawTiktok = val("tiktok");
+  const instagram = publicSocialUrl("instagram", rawInstagram, false), facebook = publicSocialUrl("facebook", rawFacebook, false);
+  const tiktok = publicSocialUrl("tiktok", rawTiktok, false);
+  if ((rawInstagram && !instagram) || (rawFacebook && !facebook) || (rawTiktok && !tiktok))
+    return { error: "Usá enlaces públicos directos al perfil de Instagram, Facebook o TikTok; no publicaciones ni enlaces cortos." } as const;
   if (wa && !rawSource) return { error: "Agregá la fuente que publica el WhatsApp." } as const;
   const rawLat = val("lat").replace(",", "."), rawLng = val("lng").replace(",", ".");
   const lat = Number(rawLat), lng = Number(rawLng);
@@ -34,7 +44,7 @@ export function validateLeadIntake(form: FormData) {
   if ((rawLat || rawLng) && (!isDecimal(rawLat) || !isDecimal(rawLng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || !rawSource || !direccion))
     return { error: "Para el GPS ingresá ambas coordenadas válidas, la dirección y su fuente." } as const;
   return { data: { nombre, ciudad, rubro, direccion: direccion || null, telefono: phone || null,
-    scrapedWhatsapp: wa, lat: rawLat || null, lng: rawLng || null,
+    website, instagram, facebook, tiktok, scrapedWhatsapp: wa, lat: rawLat || null, lng: rawLng || null,
     mapsUrl: rawLat ? `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}` : null,
     scrapedDescription: rawSource ? `Fuente: ${rawSource}` : null,
   } } as const;

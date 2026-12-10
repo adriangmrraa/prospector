@@ -38,6 +38,7 @@ export const leads = pgTable("leads", {
   // Redes sociales (desde scraper)
   instagram: varchar("instagram", { length: 300 }),
   facebook: varchar("facebook", { length: 300 }),
+  tiktok: text("tiktok"),
 
   // Enriquecimiento (web scraping)
   scrapedEmail: text("scraped_email"),

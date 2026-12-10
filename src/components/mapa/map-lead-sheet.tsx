@@ -2,10 +2,11 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Clock, Globe, Mail, MapPin, Navigation, Phone, Star, X } from "lucide-react";
+import { ArrowUpRight, Camera, Clock, Globe, Mail, MapPin, Music2, Navigation, Phone, Star, Users, X } from "lucide-react";
 import type { getLeadsWithCoords } from "@/app/actions/leads";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { publicWebUrl } from "@/lib/lead-contact";
+import { leadPublicChannels } from "@/lib/lead-social";
 import { PIPELINE_STAGES } from "@/lib/lead-pipeline";
 import { formatLeadRubro } from "@/lib/lead-rubros";
 
@@ -37,7 +38,12 @@ export function MapLeadSheet({ lead, onDismiss }: { lead: MapLead; onDismiss: ()
     }
   }, []);
 
-  const website = publicWebUrl(lead.website);
+  const { website, instagram, facebook, tiktok } = leadPublicChannels(lead);
+  const socialLinks = [
+    { label: "Instagram", href: instagram, Icon: Camera },
+    { label: "Facebook", href: facebook, Icon: Users },
+    { label: "TikTok", href: tiktok, Icon: Music2 },
+  ];
   const maps = publicWebUrl(lead.mapsUrl);
   const email = lead.scrapedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.scrapedEmail) ? lead.scrapedEmail : null;
   const phone = lead.telefono?.replace(/[^+0-9]/g, "");
@@ -133,6 +139,22 @@ export function MapLeadSheet({ lead, onDismiss }: { lead: MapLead; onDismiss: ()
               No se encontró web
             </p>
           )}
+          <ul aria-label="Redes sociales" className="grid grid-cols-3 gap-1.5">
+            {socialLinks.map(({ label, href, Icon }) => (
+              <li key={label} className="min-w-0">
+                {href ? (
+                  <a className="flex min-h-11 h-full items-center justify-center gap-1 rounded-lg border border-border px-1 py-1.5 text-xs font-semibold hover:bg-muted"
+                    href={href} target="_blank" rel="noopener noreferrer">
+                    <Icon aria-hidden="true" className="size-3.5 shrink-0" />{label}
+                  </a>
+                ) : (
+                  <span className="flex min-h-11 h-full items-center justify-center rounded-lg bg-muted/40 px-1 py-1 text-center text-xs leading-tight text-muted-foreground">
+                    No se encontró {label}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
           <div className="flex flex-wrap gap-2">
             <WhatsAppButton whatsapp={lead.scrapedWhatsapp} mensaje={lead.mensajeWhatsapp}
               nombre={lead.nombre} rubro={lead.rubro} className="flex-1 shrink-0 justify-center whitespace-nowrap" />
