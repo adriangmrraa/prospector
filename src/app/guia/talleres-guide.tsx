@@ -14,6 +14,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 const contents = [
   ["taller-oferta", "Qué vendemos"],
   ["taller-cliente", "A quién buscar"],
+  ["taller-angulos", "Ángulos CAR CHECK"],
   ["taller-calificar", "Cómo calificar"],
   ["taller-alcance", "Alcance y entrega"],
   ["taller-objeciones", "Objeciones"],
@@ -33,7 +34,7 @@ export function TalleresGuide() {
     <article className="space-y-5">
       <header className="rounded-2xl bg-gradient-to-br from-brand-700 to-indigo-950 p-6 text-white sm:p-10">
         <p className="text-sm font-medium text-brand-100">Prospector · Uso interno</p>
-        <h1 className="my-2 text-3xl font-bold tracking-tight sm:text-4xl">Guía comercial: talleres de inyección y diagnóstico</h1>
+        <h1 className="my-2 text-3xl font-bold tracking-tight sm:text-4xl">CAR CHECK: talleres de inyección y diagnóstico</h1>
         <p className="max-w-3xl text-brand-100">
           Vendé que el taller pueda diagnosticar y resolver más trabajos con el equipo adecuado, no un pack de archivos.
         </p>
@@ -46,6 +47,7 @@ export function TalleresGuide() {
         <ol className="list-decimal space-y-2 pl-5">
           <li><strong>Actualización y puesta a punto:</strong> relevamos equipo, cuenta del taller, sistema operativo, interfaz, versiones y derecho a actualizar. Descargamos e instalamos solo desde fuentes autorizadas, según compatibilidad y licencia verificadas.</li>
           <li><strong>Implementación del servicio:</strong> si hoy deriva diagnóstico o no lo ofrece, armamos la mesa de trabajo: requisitos del equipo, instalación admitida, configuración, prueba de aceptación y proceso para recibir y documentar trabajos.</li>
+          <li><strong>Software de información técnica:</strong> ofrecemos programas y documentación con licencia cuando podamos validar disponibilidad y derechos para la instalación o venta.</li>
           <li><strong>Capacitación práctica:</strong> el titular o los empleados practican con casos acordados, checklist, interpretación básica de resultados y cuándo escalar. Entregamos materiales propios o manuales técnicos con permiso de uso; no redistribuimos documentación protegida sin autorización.</li>
         </ol>
         <p><strong>Equipos para relevar:</strong> Launch, Autel y TEXA. Delphi/SPC solo cuando el producto y modelo declarados, su interfaz, la licencia y la función pedida sean compatibles y se puedan validar. No todas las series, marcas de vehículo ni funciones admiten lo mismo.</p>
@@ -58,6 +60,15 @@ export function TalleresGuide() {
           <li><strong>Señales:</strong> scanner con cobertura limitada, suscripción vencida, instalación inestable o funciones que el equipo no usa por falta de práctica. Un caso típico es no poder evaluar una falla de ABS con el flujo actual y tener que derivarla.</li>
           <li><strong>No priorizar:</strong> quien solo busca cracks, licencias compartidas, promesas de cobertura total o quien no tiene un caso ni interés en desarrollar el servicio.</li>
         </ul>
+      </Section>
+
+      <Section id="taller-angulos" title="Tres ángulos para iniciar la conversación">
+        <ul className="list-disc space-y-2 pl-5">
+          <li><strong>Actualizarse sin frenar el taller:</strong> en Córdoba podemos ir al taller, revisar el equipo y capacitar ahí al equipo de trabajo. Preguntá qué servicio le cuesta prestar con los vehículos que recibe.</li>
+          <li><strong>Dejar de pedir prestado el escáner:</strong> ayudamos a elegir y configurar una opción propia según vehículos, funciones y presupuesto. No asegures ahorros ni equivalencia sin una comparación documentada.</li>
+          <li><strong>Pack Promocional 2027:</strong> actualizaciones y software de información técnica según cobertura, licencias y disponibilidad. Consultá la configuración antes de indicar marcas, versiones o condiciones.</li>
+        </ul>
+        <p>Desde las fichas se abre un borrador en WhatsApp; el envío es manual. Invitá a responder o escribir, sin pedir comentarios públicos ni palabras clave.</p>
       </Section>
 
       <Section id="taller-calificar" title="3. Cómo calificar antes de cotizar">

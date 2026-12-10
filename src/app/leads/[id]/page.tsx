@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { leadPublicChannels } from "@/lib/lead-social";
-import { draftWhatsAppLink } from "@/lib/lead-contact";
+import { carCheckWhatsAppMessage, draftWhatsAppLink } from "@/lib/lead-contact";
 import { formatLeadRubro, UNCLASSIFIED_RUBRO } from "@/lib/lead-rubros";
 
 export const dynamic = "force-dynamic";
@@ -30,9 +30,18 @@ export default async function LeadDetailPage({
   const rubroOptions = [...new Set(["clinicas", "talleres", UNCLASSIFIED_RUBRO, ...rubros.map((x) => x.rubro)])];
 
   const channels = leadPublicChannels(lead);
+  const isWorkshop = lead.rubro === "talleres";
+  const whatsappContact = { nombre: lead.nombre, rubro: lead.rubro, ciudad: lead.ciudad, direccion: lead.direccion, whatsapp: lead.scrapedWhatsapp, mensaje: lead.mensajeWhatsapp };
+  const whatsappDraft = isWorkshop && draftWhatsAppLink(whatsappContact)
+    ? carCheckWhatsAppMessage(whatsappContact)
+    : lead.mensajeWhatsapp;
+  const previousWhatsApp = isWorkshop && lead.mensajeWhatsapp && lead.mensajeWhatsapp !== whatsappDraft
+    ? lead.mensajeWhatsapp
+    : null;
+  const previousWhatsAppLink = previousWhatsApp ? draftWhatsAppLink({ ...whatsappContact, useSavedDraft: true }) : null;
   const contactItems = [
     { label: "Teléfono", value: lead.telefono, icon: Phone, href: lead.telefono ? `tel:${lead.telefono}` : null, color: "text-emerald-500", bg: "bg-emerald-50 dark:bg-emerald-500/10" },
-    { label: "WhatsApp", value: lead.scrapedWhatsapp, icon: MessageCircle, href: draftWhatsAppLink({ nombre: lead.nombre, rubro: lead.rubro, whatsapp: lead.scrapedWhatsapp, mensaje: lead.mensajeWhatsapp }), color: "text-green-500", bg: "bg-green-50 dark:bg-green-500/10", external: true },
+    { label: "WhatsApp", value: lead.scrapedWhatsapp, icon: MessageCircle, href: draftWhatsAppLink(whatsappContact), color: "text-green-500", bg: "bg-green-50 dark:bg-green-500/10", external: true },
     { label: "Email", value: lead.scrapedEmail, icon: Mail, href: lead.scrapedEmail ? `mailto:${lead.scrapedEmail}` : null, color: "text-violet-500", bg: "bg-violet-50 dark:bg-violet-500/10" },
     { label: "Instagram", value: channels.instagram, icon: Camera, href: channels.instagram, color: "text-pink-500", bg: "bg-pink-50 dark:bg-pink-500/10", external: true },
     { label: "Facebook", value: channels.facebook, icon: Globe, href: channels.facebook, color: "text-blue-500", bg: "bg-blue-50 dark:bg-blue-500/10", external: true },
@@ -164,7 +173,7 @@ export default async function LeadDetailPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Messages section */}
         <div className="lg:col-span-2 space-y-6">
-          {(lead.mensajeWhatsapp || lead.mensajeInstagram) && (
+          {(whatsappDraft || lead.mensajeInstagram) && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -173,7 +182,7 @@ export default async function LeadDetailPage({
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {lead.mensajeWhatsapp && (
+                {whatsappDraft && (
                   <div className="relative group">
                     <div className="absolute -left-3 top-0 w-1 h-full rounded-full bg-emerald-400 opacity-60" />
                     <div className="pl-3">
@@ -184,10 +193,17 @@ export default async function LeadDetailPage({
                         WhatsApp
                       </h4>
                       <div className="text-sm text-foreground/80 bg-muted/50 backdrop-blur-sm rounded-xl p-4 border border-border/40 whitespace-pre-wrap leading-relaxed">
-                        {lead.mensajeWhatsapp}
+                        {whatsappDraft}
                       </div>
                     </div>
                   </div>
+                )}
+                {previousWhatsApp && (
+                  <details className="text-sm text-muted-foreground">
+                    <summary className="cursor-pointer font-medium">Ver mensaje anterior guardado</summary>
+                    <p className="mt-2 whitespace-pre-wrap rounded-xl border border-border/40 p-4">{previousWhatsApp}</p>
+                    {previousWhatsAppLink && <a href={previousWhatsAppLink} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex py-2 underline">Abrir borrador anterior en WhatsApp</a>}
+                  </details>
                 )}
                 {lead.mensajeInstagram && (
                   <div className="relative group">
