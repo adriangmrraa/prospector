@@ -28,6 +28,7 @@ type LeafletLatLng = [number, number];
 
 export default function MapView({ leads, showOnlyRouted = false, height = "100%" }: MapViewProps) {
   const [userLocation, setUserLocation] = useState<LeafletLatLng | null>(null);
+  const [routeOrigin, setRouteOrigin] = useState<LeafletLatLng | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [L, setL] = useState<typeof import("leaflet") | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -50,22 +51,28 @@ export default function MapView({ leads, showOnlyRouted = false, height = "100%"
     })();
   }, []);
 
-  // Get user geolocation
+  // Keep the marker in sync while this map is mounted.
   useEffect(() => {
     if (!navigator.geolocation) {
       setLocationError("Tu navegador no soporta geolocalización");
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
+    const watchId = navigator.geolocation.watchPosition(
       (position) => {
-        setUserLocation([position.coords.latitude, position.coords.longitude]);
+        const location: LeafletLatLng = [position.coords.latitude, position.coords.longitude];
+        setUserLocation(location);
+        setRouteOrigin((origin) => origin ?? location);
+        setLocationError(null);
       },
-      () => {
-        setLocationError("No se pudo obtener tu ubicación");
+      (error) => {
+        setLocationError(error.code === error.PERMISSION_DENIED
+          ? "Activá los permisos de ubicación para seguir tu posición"
+          : "No se pudo actualizar tu ubicación");
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
     );
+    return () => navigator.geolocation.clearWatch(watchId);
   }, []);
 
   // Filter leads with valid coordinates
@@ -100,10 +107,10 @@ export default function MapView({ leads, showOnlyRouted = false, height = "100%"
     }));
     return calculateTspRoute(
       coords,
-      userLocation?.[0],
-      userLocation?.[1]
+      routeOrigin?.[0],
+      routeOrigin?.[1]
     );
-  }, [validLeads, userLocation]);
+  }, [validLeads, routeOrigin]);
 
   const totalDistance = useMemo(() => calculateTotalDistance(route), [route]);
 
